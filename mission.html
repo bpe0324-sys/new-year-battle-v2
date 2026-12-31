@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>スマホ謎解き＆ミッション</title>
+  <style>
+    body { margin:0; font-family:-apple-system,sans-serif; background:#0e0e14; color:#f5f3ef; padding:16px; }
+    .card { max-width:720px; margin:0 auto 14px; background:#181822; border:1px solid #2e2e40; border-radius:16px; padding:16px; }
+    h1,h2 { color:#f3d56b; margin:0 0 10px; }
+    button { background:#d4af37; color:#111; border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; }
+    .ghost { background:#222230; color:#f5f3ef; border:1px solid #2e2e40; }
+    input { padding:10px; border-radius:10px; border:1px solid #2e2e40; background:#0e0e14; color:#fff; width:100%; box-sizing:border-box; margin:8px 0; }
+    img { max-width:100%; border-radius:12px; margin-top:10px; display:block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <button class="ghost" onclick="location.href='index.html'">← ホームへ戻る</button>
+    <h1 style="margin-top:12px;">📸 お正月フォトラリー</h1>
+    <p id="photoPrompt">お題：家の中にある「赤いもの」を撮ろう！</p>
+    <input type="file" accept="image/*" capture="environment" onchange="previewPhoto(event)" />
+    <img id="photoOut" alt="撮影プレビュー" style="display:none;" />
+  </div>
+  <div class="card">
+    <h2>🔓 家の中捜査クエスト（全3問）</h2>
+    <p id="qText">Q1. リビングの時計の「短針」が指している数字は？</p>
+    <input id="qAns" placeholder="答えを入力" />
+    <button onclick="checkQ()">判定する</button>
+    <p id="qRes"></p>
+  </div>
+  <script>
+    const qs = [
+      { q:'Q1. リビングの時計の「短針」が指している数字は？（1〜12）', a:['1','2','3','4','5','6','7','8','9','10','11','12'] },
+      { q:'Q2. お正月の「鏡餅」に載っている果物は？', a:['みかん','だいだい','橙'] },
+      { q:'Q3. 「しめ縄」に下がっている白い紙垂（しで）は何の代わり？（ひらがな2文字）', a:['くも','かみ'] }
+    ];
+    let qi = 0;
+    function previewPhoto(e){ const f=e.target.files[0]; if(!f)return; const img=document.getElementById('photoOut'); img.src=URL.createObjectURL(f); img.style.display='block'; }
+    function checkQ(){ const v=document.getElementById('qAns').value.trim(); const ok=qs[qi].a.includes(v); document.getElementById('qRes').textContent=ok?'✅ クリア！次へ進みます':'❌ もう一度探してみよう'; if(ok && qi<qs.length-1){ qi++; document.getElementById('qText').textContent=qs[qi].q; document.getElementById('qAns').value=''; } }
+  </script>
+</body>
+</html>
