@@ -67,7 +67,6 @@
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
 
-    /* Huge Shuffle Button */
     .big-btn-wrap { display: flex; justify-content: center; margin: 22px 0; }
     .big-shuffle-btn {
       width: min(260px, 72vw); height: min(260px, 72vw);
@@ -83,7 +82,6 @@
       background: #2c2c3a; border-color: #444; box-shadow: none; color: #888;
     }
 
-    /* Result Stage */
     .result-stage {
       background: linear-gradient(145deg, #1b111a, #0e0e16);
       border: 2px solid var(--gold);
@@ -119,7 +117,6 @@
     </div>
   </header>
 
-  <!-- 1. 入口（接続設定） -->
   <section id="viewSetup" class="card">
     <h2 style="margin:0 0 12px; color:var(--gold-light); font-size:1.1rem;">① 合言葉と役割を選ぶ</h2>
     <div class="grid2" style="margin-bottom:12px;">
@@ -143,11 +140,10 @@
       <button class="btn-gold" onclick="enterRoom()" style="flex:1;">ルームに入る</button>
     </div>
     <p style="font-size:0.78rem; color:var(--muted); margin:10px 0 0;">
-      ※ 同じ合言葉なら、Firebase登録なしで全員がリアルタイム連動します。
+      ※ 同じ合言葉なら、Firebase登録なしで全員がリアルタイム連動します（通信失敗時も自端末は止まりません）。
     </p>
   </section>
 
-  <!-- 2. 親画面（iPad用） -->
   <section id="viewHost" style="display:none;">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -183,7 +179,6 @@
     </div>
   </section>
 
-  <!-- 3. スマホリモコン画面（各自のスマホ用） -->
   <section id="viewPlayer" style="display:none;">
     <div class="card" style="text-align:center;">
       <div style="font-weight:800; color:var(--gold-light); font-size:1.05rem;">👤 <span id="playerNameLabel"></span></div>
@@ -217,8 +212,8 @@
   let es = null;
   let logs = [];
   let myUsed = false;
+  let lastEventId = '';
 
-  // URLパラメータから自動入力（LINEのリンクを踏んだ人向け）
   const params = new URLSearchParams(location.search);
   if (params.get('room')) {
     document.getElementById('roomInput').value = params.get('room');
@@ -280,7 +275,7 @@
       myName = (document.getElementById('myNameInput').value || '').trim();
       if (!myName) { alert('あなたの名前を入力してください'); return; }
     }
-    ensureAudio(); // iPad/iPhoneの音許可を先に通す
+    ensureAudio();
 
     document.getElementById('viewSetup').style.display = 'none';
     if (role === 'host') {
@@ -312,6 +307,8 @@
         const packet = JSON.parse(ev.data);
         if (!packet.message) return;
         const payload = JSON.parse(packet.message);
+        if (payload.eid && payload.eid === lastEventId) return;
+        if (payload.eid) lastEventId = payload.eid;
         if (payload.type === 'SHUFFLE') {
           handleShuffleEvent(payload);
         } else if (payload.type === 'RESET') {
@@ -325,13 +322,16 @@
   }
 
   async function publish(payload) {
+    if (payload.eid) lastEventId = payload.eid;
+    handleShuffleEvent(payload);
     try {
       await fetch(`https://ntfy.sh/${getTopic()}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(payload)
       });
     } catch (e) {
-      alert('通信エラーです。電波を確認してください');
+      // 外部送信が弾かれても画面進行は止めない
     }
   }
 
@@ -349,7 +349,13 @@
       { main: `【大シャッフル】\n全員のカードを混ぜて配り直し！`, sub: '枚数だけ合わせて運命のリセット！' }
     ];
     const picked = commands[Math.floor(Math.random() * commands.length)];
-    return { type: 'SHUFFLE', sender, ...picked, time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
+    return {
+      eid: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      type: 'SHUFFLE',
+      sender,
+      ...picked,
+      time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    };
   }
 
   function pressMyShuffle() {
@@ -378,11 +384,19 @@
   }
 
   function resetGame() {
-    publish({ type: 'RESET' });
+    const payload = { eid: String(Date.now()), type: 'RESET' };
+    myUsed = false;
+    updateMyBtn();
+    members.forEach(m => m.used = false);
+    renderMembers();
+    fetch(`https://ntfy.sh/${getTopic()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
   }
 
   function handleShuffleEvent(p) {
-    // 警告ランプ＆サイレン演出（2.2秒）
     document.body.classList.add('alarm');
     playSiren();
 
