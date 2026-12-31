@@ -105,10 +105,12 @@
     <div class="game-grid">
       <div class="game-card"><div><span class="tag">推理・暗号 / 全5問</span><h3>🕵️ ミステリー・フォース</h3><p>干支・数字・論理の謎解き。</p></div><button class="btn-crimson" onclick="startMystery()">プレイする</button></div>
       <div class="game-card"><div><span class="tag">捜査ファイル / 全6問</span><h3>🔍 正月謎解き・捜査ファイル</h3><p>誤答ペナルティ＋捜査メモ付き。</p></div><button class="btn-crimson" onclick="startCaseFile()">プレイする</button></div>
-      <div class="game-card"><div><span class="tag">心理戦 / 16お題</span><h3>🐺 偽物の使者</h3><p>長押し覗き見防止の役職ワードウルフ。</p></div><button class="btn-crimson" onclick="startWolf()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">心理戦 / 8お題</span><h3>🐺 偽物の使者</h3><p>長押し覗き見防止の役職ワードウルフ。</p></div><button class="btn-crimson" onclick="startWolf()">プレイする</button></div>
       <div class="game-card"><div><span class="tag">記憶戦 / 5×5盤面</span><h3>🧠 スパイ・コード</h3><p>4.5秒記憶＋お宝奪い合い。</p></div><button class="btn-crimson" onclick="startSpy()">プレイする</button></div>
-      <div class="game-card"><div><span class="tag">画像＋自動生成 / 全50問</span><h3>👀 間違い探し50問</h3><p>かんたん〜激ムズまで難易度別。</p></div><button class="btn-crimson" onclick="startDiff50()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">画像＋自動生成 / 全50問</span><h3>👀 間違い探し50問</h3><p>かんたん〜激ムズまで難易度別。画像未配置でも即遊べます。</p></div><button class="btn-crimson" onclick="startDiff50()">プレイする</button></div>
       <div class="game-card"><div><span class="tag">別ページ連携</span><h3>📸 スマホ謎解き＆ミッション</h3><p>mission.html を追加すると起動できます。</p></div><button class="btn-ghost" onclick="location.href='mission.html'">mission.html を開く</button></div>
+      <div class="game-card"><div><span class="tag">1対1・12脚 / 水ダウ忠実</span><h3>⚡ 電気イス</h3><p>交互にセット＆選択。40ptまたは電気3回ヒットで勝利！</p></div><button class="btn-crimson" onclick="startElectric()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">推理 / iPad最適化</span><h3>🧠 マスターマインド</h3><p>4つの秘密コードを推理！ヒット＆ブローで勝負。</p></div><button class="btn-gold" onclick="startMastermind()">プレイする</button></div>
     </div>
   </section>
 
@@ -211,13 +213,59 @@
       <div id="diffFeedback" style="margin-top:10px; font-weight:700; text-align:center;"></div>
     </div>
   </section>
+
+  <section id="screen-electric" class="screen">
+    <div class="row" style="margin-bottom:10px;">
+      <button class="btn-ghost" onclick="showScreen('home')">← ホーム</button>
+      <div style="font-weight:800; color:var(--gold-light);">⚡ 電気イス（1対1・12脚）</div>
+      <button class="btn-ghost" onclick="initElectric()">🔄 リセット</button>
+    </div>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <label style="font-size:0.85rem;">先攻/A：<select id="elecP1" onchange="initElectric()"></select></label>
+        <label style="font-size:0.85rem;">後攻/B：<select id="elecP2" onchange="initElectric()"></select></label>
+        <span style="font-size:0.8rem; color:var(--gold-light);">目標：40pt または 電気3回ヒット</span>
+      </div>
+      <div id="elecStatusBar" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;"></div>
+      <div id="elecPhaseBox" style="background:#0b0b10; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; text-align:center;">
+        <div id="elecPhaseText" style="font-weight:800; font-size:1.05rem; color:var(--gold-light);"></div>
+        <div style="margin-top:8px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn-ghost" id="elecPeekBtn" onclick="toggleElecPeek()">👁️ セット席を確認（内緒）</button>
+        </div>
+      </div>
+      <div id="elecGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;"></div>
+      <div id="elecMsg" style="margin-top:12px; font-weight:800; text-align:center; font-size:1.05rem;"></div>
+    </div>
+  </section>
+
+  <section id="screen-mastermind" class="screen">
+    <div class="row" style="margin-bottom:10px;">
+      <button class="btn-ghost" onclick="showScreen('home')">← ホーム</button>
+      <div style="font-weight:800; color:var(--gold-light);">🧠 マスターマインド（iPad）</div>
+      <select id="mmSolver"></select>
+    </div>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:0.85rem; color:var(--text-muted);">🎯 位置も色も一致 ／ 🔄 色だけ一致（最大8手）</div>
+        <button class="btn-ghost" onclick="initMastermind()">🔄 新しい問題</button>
+      </div>
+      <div id="mmCurrentRow" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;"></div>
+      <div id="mmPalette" style="display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:12px;"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn-ghost" onclick="mmBackspace()">1つ戻す</button>
+        <button class="btn-gold" onclick="mmSubmit()">判定する</button>
+      </div>
+      <div id="mmHistory" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="mmMsg" style="margin-top:12px; font-weight:800; text-align:center;"></div>
+    </div>
+  </section>
 </main>
 
 <div class="modal-bg" id="memberModal"><div class="modal"><div class="row" style="margin-bottom:12px;"><h3 style="margin:0; color:var(--gold-light);">⚙️ 組分け</h3><button class="btn-ghost" onclick="closeModal('memberModal')">閉じる</button></div><div id="memberEditorList"></div><div class="row" style="margin-top:12px;"><button class="btn-ghost" onclick="addAdultMember()">＋ 大人追加</button><button class="btn-gold" onclick="saveMembers()">保存</button></div></div></div>
 <div class="modal-bg" id="resultModal"><div class="modal"><div class="row" style="margin-bottom:12px;"><h3 style="margin:0; color:var(--gold-light);">🏆 結果発表</h3><button class="btn-ghost" onclick="closeModal('resultModal')">閉じる</button></div><div id="resultContent"></div><div style="text-align:right; margin-top:14px;"><button class="btn-crimson" onclick="resetScores()">リセット</button></div></div></div>
 
 <script>
-  const SAVE_KEY = 'new_year_battle_v5_save';
+  const SAVE_KEY = 'new_year_battle_v9_save';
   let soundOn = true, audioCtx = null, gameMode = 'team';
   let members = [
     { id:'m1', name:'中2女子', group:'kids', team:'red', score:0 },
@@ -371,14 +419,14 @@
 
   // Diff 50
   const diffData = [
-    { id:1, level:'easy', title:'【画像】こたつとレオンくん', pts:40, img:'diff_e3.jpg', note:'違い4か所' },
-    { id:2, level:'normal', title:'【画像】おせちと絵馬', pts:50, img:'diff_e6.jpg', note:'違い5か所' },
-    { id:3, level:'hard', title:'【画像】雪の神社', pts:70, img:'diff_j2.jpg', note:'違い6か所' },
-    { id:101, level:'hard', title:'【画像H1】雪の神社と橋', pts:70, img:'diff_h1.jpg', note:'違い7か所' },
-    { id:102, level:'hard', title:'【画像H2】初春の書道机', pts:70, img:'diff_h2.jpg', note:'違い7か所' },
-    { id:103, level:'hard', title:'【画像H3】和室と茶釜', pts:70, img:'diff_h3.jpg', note:'違い7か所' },
-    { id:104, level:'hard', title:'【画像H4】だるまと絵馬の棚', pts:70, img:'diff_h4.jpg', note:'違い7か所' },
-    { id:105, level:'hard', title:'【画像H5】夜のお正月屋台', pts:70, img:'diff_h5.jpg', note:'違い7か所' }
+    { id:1, level:'easy', title:'【画像】こたつとレオンくん', pts:40, img:'diff_e3.jpg', note:'違い4か所', base:'🧧', diff:'💌', cols:3, answerIndex:4 },
+    { id:2, level:'normal', title:'【画像】おせちと絵馬', pts:50, img:'diff_e6.jpg', note:'違い5か所', base:'🎍', diff:'🎋', cols:4, answerIndex:10 },
+    { id:3, level:'hard', title:'【画像】雪の神社', pts:70, img:'diff_j2.jpg', note:'違い6か所', base:'候', diff:'侯', cols:4, answerIndex:15 },
+    { id:101, level:'hard', title:'【画像H1】雪の神社と橋', pts:70, img:'diff_h1.jpg', note:'違い7か所', base:'候', diff:'侯', cols:5, answerIndex:12 },
+    { id:102, level:'hard', title:'【画像H2】初春の書道机', pts:70, img:'diff_h2.jpg', note:'違い7か所', base:'燥', diff:'躁', cols:5, answerIndex:18 },
+    { id:103, level:'hard', title:'【画像H3】和室と茶釜', pts:70, img:'diff_h3.jpg', note:'違い7か所', base:'祇', diff:'祗', cols:5, answerIndex:7 },
+    { id:104, level:'hard', title:'【画像H4】だるまと絵馬の棚', pts:70, img:'diff_h4.jpg', note:'違い7か所', base:'微', diff:'徴', cols:5, answerIndex:21 },
+    { id:105, level:'hard', title:'【画像H5】夜のお正月屋台', pts:70, img:'diff_h5.jpg', note:'違い7か所', base:'狭', diff:'挟', cols:5, answerIndex:3 }
   ];
   const autoTemplates = [
     ...Array(14).fill(['easy','お年玉','🧧','💌',3,25]),
@@ -396,14 +444,112 @@
     document.getElementById('diffTitle').textContent=`Q${item.id}. ${item.title}`;
     document.getElementById('diffBadge').textContent=`${item.level} / ${item.pts}pt`;
     document.getElementById('diffFeedback').textContent=diffCleared[item.id]?'✅ クリア済み':'';
-    const iw=document.getElementById('diffImageWrap'), gw=document.getElementById('diffGridWrap'), cb=document.getElementById('diffImgClearBtn');
-    if(item.img){ iw.style.display='block'; gw.style.display='none'; cb.style.display='inline-block'; document.getElementById('diffImg').src=item.img; document.getElementById('diffImgNote').textContent=item.note; }
-    else { iw.style.display='none'; gw.style.display='grid'; cb.style.display='none'; gw.style.gridTemplateColumns=`repeat(${item.cols},1fr)`; let h=''; for(let i=0;i<item.cols*item.cols;i++) h+=`<button class="btn-ghost" style="font-size:1.3rem;" onclick="tapDiffCell(${i})">${i===item.answerIndex?item.diff:item.base}</button>`; gw.innerHTML=h; }
+    const iw=document.getElementById('diffImageWrap'), gw=document.getElementById('diffGridWrap'), cb=document.getElementById('diffImgClearBtn'), img=document.getElementById('diffImg');
+    const renderGrid = () => {
+      iw.style.display='none'; gw.style.display='grid'; cb.style.display='none';
+      const cols=item.cols||4, ans=(item.answerIndex??0)%(cols*cols), base=item.base||'🎍', diff=item.diff||'🎋';
+      gw.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+      let h=''; for(let i=0;i<cols*cols;i++) h+=`<button class="btn-ghost" style="font-size:1.3rem;" onclick="tapDiffCell(${i})">${i===ans?diff:base}</button>`;
+      gw.innerHTML=h;
+    };
+    if(item.img){
+      iw.style.display='block'; gw.style.display='none'; cb.style.display='inline-block';
+      img.onerror = () => { document.getElementById('diffFeedback').textContent='⚠️ 画像未配置のためグリッド版で表示中'; renderGrid(); };
+      img.src=item.img;
+      document.getElementById('diffImgNote').textContent=item.note;
+    } else { renderGrid(); }
   }
-  function tapDiffCell(i){ const item=diffFiltered[diffIdx], fb=document.getElementById('diffFeedback'); if(i===item.answerIndex){ if(!diffCleared[item.id]){diffCleared[item.id]=true; addScoreByActorId(document.getElementById('diffSolver').value,item.pts); playSuccess();} fb.textContent=`🎉 +${item.pts}pt`; renderDiff(); } else { playError(); fb.textContent='❌ そこじゃない'; } }
+  function tapDiffCell(i){ const item=diffFiltered[diffIdx], cols=item.cols||4, ans=(item.answerIndex??0)%(cols*cols), fb=document.getElementById('diffFeedback'); if(i===ans){ if(!diffCleared[item.id]){diffCleared[item.id]=true; addScoreByActorId(document.getElementById('diffSolver').value,item.pts); playSuccess();} fb.textContent=`🎉 +${item.pts}pt`; renderDiff(); } else { playError(); fb.textContent='❌ そこじゃない'; } }
   function markDiffCleared(){ const item=diffFiltered[diffIdx]; if(!diffCleared[item.id]){diffCleared[item.id]=true; addScoreByActorId(document.getElementById('diffSolver').value,item.pts); playSuccess();} document.getElementById('diffFeedback').textContent=`🎉 +${item.pts}pt`; renderDiff(); }
   function prevDiff(){ diffIdx=(diffIdx-1+diffFiltered.length)%diffFiltered.length; renderDiff(); }
   function nextDiff(){ diffIdx=(diffIdx+1)%diffFiltered.length; renderDiff(); }
+
+  // Electric Chair (1v1, 12 chairs, faithful)
+  const ELEC_POINTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  let elecPlayers = [{ name:'A', score:0, shocked:0 }, { name:'B', score:0, shocked:0 }];
+  let elecSetter = 0, elecPhase = 'set', elecTrapChair = null, elecPeek = false;
+  function startElectric() {
+    showScreen('electric');
+    const s1 = document.getElementById('elecP1'), s2 = document.getElementById('elecP2');
+    const opts = members.map((m, i) => `<option value="${i}">${m.name}</option>`).join('');
+    s1.innerHTML = opts; s2.innerHTML = opts;
+    if (members.length > 1) s2.value = '1';
+    initElectric();
+  }
+  function initElectric() {
+    const i1 = Number(document.getElementById('elecP1')?.value ?? 0);
+    const i2 = Number(document.getElementById('elecP2')?.value ?? 1);
+    elecPlayers = [{ name: members[i1]?.name || 'A', score: 0, shocked: 0 }, { name: members[i2]?.name || 'B', score: 0, shocked: 0 }];
+    elecSetter = 0; elecPhase = 'set'; elecTrapChair = null; elecPeek = false;
+    document.getElementById('elecMsg').style.color = '#f5f3ef';
+    document.getElementById('elecMsg').textContent = `${elecPlayers[0].name} が電気をセットするイスを1つ選んでください。`;
+    renderElectric();
+  }
+  function toggleElecPeek() { if (elecTrapChair === null) return; elecPeek = !elecPeek; renderElectric(); }
+  function renderElectric() {
+    const picker = 1 - elecSetter;
+    document.getElementById('elecStatusBar').innerHTML = elecPlayers.map((p, idx) => `
+      <div style="background:#222230; border:1px solid ${elecPhase!=='over' && (elecSetter===idx||picker===idx) ? 'var(--gold)' : 'var(--border)'}; border-radius:12px; padding:10px;">
+        <div style="font-weight:800; color:var(--gold-light);">${p.name}</div>
+        <div style="font-size:1.1rem; font-weight:900;">${p.score} pt <span style="font-size:0.85rem; color:#ff9c9c;">/ ⚡${p.shocked}回</span></div>
+      </div>`).join('');
+    const phaseEl = document.getElementById('elecPhaseText'), peekBtn = document.getElementById('elecPeekBtn');
+    if (elecPhase === 'set') { phaseEl.textContent = `⚡ セット番：${elecPlayers[elecSetter].name}（電気を仕込むイスをタップ）`; peekBtn.style.display = 'none'; }
+    else if (elecPhase === 'pick') { phaseEl.textContent = `🪑 選択番：${elecPlayers[picker].name}（${elecPlayers[elecSetter].name}の罠を避けて1脚タップ）`; peekBtn.style.display = 'inline-block'; peekBtn.textContent = elecPeek ? '🙈 セット席を隠す' : `👁️ ${elecPlayers[elecSetter].name}のセット席を確認`; }
+    else { phaseEl.textContent = '🏆 決着！'; peekBtn.style.display = 'none'; }
+    document.getElementById('elecGrid').innerHTML = ELEC_POINTS.map((pt, idx) => {
+      const isTrapPreview = elecPeek && idx === elecTrapChair;
+      return `<button class="btn-ghost" style="padding:18px 6px; font-size:1.1rem; ${isTrapPreview ? 'background:#5c1616; border-color:#ff6b6b;' : ''}" ${elecPhase==='over'?'disabled':''} onclick="clickElecChair(${idx})"><div>💺 ${idx + 1}</div><div style="font-size:0.85rem; color:var(--gold-light);">${pt}pt${isTrapPreview?' ⚡':''}</div></button>`;
+    }).join('');
+  }
+  function clickElecChair(idx) {
+    if (elecPhase === 'over') return;
+    const setter = elecPlayers[elecSetter], pickerIdx = 1 - elecSetter, picker = elecPlayers[pickerIdx], msg = document.getElementById('elecMsg');
+    if (elecPhase === 'set') {
+      elecTrapChair = idx; elecPeek = false; elecPhase = 'pick';
+      playTone(360, 0.08);
+      msg.style.color = '#f3d56b';
+      msg.textContent = `${setter.name} がセット完了！端末を ${picker.name} に渡してください。`;
+      renderElectric(); return;
+    }
+    const pt = ELEC_POINTS[idx], hit = idx === elecTrapChair;
+    if (hit) { picker.shocked += 1; playError(); msg.style.color = '#ff9c9c'; msg.textContent = `⚡ ビリビリッ！！${idx + 1}番席は電気でした！${picker.name} は 0pt（電気 ${picker.shocked}/3回）`; }
+    else { picker.score += pt; playSuccess(); msg.style.color = '#8ee5a0'; msg.textContent = `✅ セーフ！${picker.name} が ${idx + 1}番席（+${pt}pt）を獲得！`; }
+    let winner = null;
+    if (picker.score >= 40) winner = picker.name + '（40pt達成！）';
+    else if (setter.score >= 40) winner = setter.name + '（40pt達成！）';
+    else if (picker.shocked >= 3) winner = setter.name + '（電気3回ヒットで勝利！）';
+    else if (setter.shocked >= 3) winner = picker.name + '（電気3回ヒットで勝利！）';
+    if (winner) { elecPhase = 'over'; msg.style.color = '#f3d56b'; msg.textContent += ` 🏆 勝者：${winner}`; renderElectric(); return; }
+    elecSetter = pickerIdx; elecTrapChair = null; elecPeek = false; elecPhase = 'set';
+    renderElectric();
+  }
+
+  // Mastermind
+  const MM_TOKENS = ['🧧','🎍','🍊','🐉','🔔','⭐'];
+  let mmSecret = [], mmGuess = [], mmRows = [], mmDone = false;
+  function startMastermind() { showScreen('mastermind'); fillSolverSelect('mmSolver'); initMastermind(); }
+  function initMastermind() { mmSecret = Array.from({length:4}, ()=>MM_TOKENS[Math.floor(Math.random()*MM_TOKENS.length)]); mmGuess = []; mmRows = []; mmDone = false; document.getElementById('mmMsg').textContent = '4つのアイコンを選んで「判定する」を押そう！'; renderMastermind(); }
+  function mmPick(tok) { if (mmDone || mmGuess.length >= 4) return; mmGuess.push(tok); playTone(520, 0.06); renderMastermind(); }
+  function mmBackspace() { if (mmDone || !mmGuess.length) return; mmGuess.pop(); renderMastermind(); }
+  function mmSubmit() {
+    if (mmDone || mmGuess.length < 4) return;
+    let exact = 0; const sRem = [], gRem = [];
+    for (let i = 0; i < 4; i++) { if (mmGuess[i] === mmSecret[i]) exact++; else { sRem.push(mmSecret[i]); gRem.push(mmGuess[i]); } }
+    let colorOnly = 0;
+    gRem.forEach(tok => { const idx = sRem.indexOf(tok); if (idx !== -1) { colorOnly++; sRem.splice(idx, 1); } });
+    mmRows.unshift({ guess: [...mmGuess], exact, colorOnly }); mmGuess = [];
+    const actor = document.getElementById('mmSolver').value, msg = document.getElementById('mmMsg');
+    if (exact === 4) { mmDone = true; const pts = Math.max(30, 110 - (mmRows.length - 1) * 10); addScoreByActorId(actor, pts); playSuccess(); msg.style.color = '#8ee5a0'; msg.textContent = `🎉 正解！（${mmRows.length}手で突破・+${pts}pt）`; }
+    else if (mmRows.length >= 8) { mmDone = true; playError(); msg.style.color = '#ff9c9c'; msg.textContent = `終了！正解は ${mmSecret.join(' ')}`; }
+    else { playTone(400, 0.08); msg.style.color = '#f3d56b'; msg.textContent = `🎯 ${exact} ／ 🔄 ${colorOnly}（残り${8 - mmRows.length}手）`; }
+    renderMastermind();
+  }
+  function renderMastermind() {
+    document.getElementById('mmCurrentRow').innerHTML = Array.from({length:4}, (_,i)=>`<div style="background:#0b0b10;border:1px solid var(--gold);border-radius:12px;padding:14px;text-align:center;font-size:1.6rem;min-height:58px;">${mmGuess[i]||'・'}</div>`).join('');
+    document.getElementById('mmPalette').innerHTML = MM_TOKENS.map(tok=>`<button class="btn-ghost" style="padding:14px 4px;font-size:1.5rem;" onclick="mmPick('${tok}')">${tok}</button>`).join('');
+    document.getElementById('mmHistory').innerHTML = mmRows.map((r,idx)=>`<div class="row" style="background:#222230;border:1px solid var(--border);border-radius:10px;padding:8px 12px;"><span style="color:var(--text-muted);font-size:0.85rem;">#${mmRows.length-idx}</span><span style="font-size:1.35rem;letter-spacing:4px;">${r.guess.join(' ')}</span><strong style="color:var(--gold-light);">🎯${r.exact} 🔄${r.colorOnly}</strong></div>`).join('');
+  }
 
   loadState(); setGameMode(gameMode);
 </script>
