@@ -236,20 +236,22 @@
   }
 
   function ensureAudio() {
-    if (!audioCtx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) audioCtx = new Ctx();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    } catch (e) {}
     return audioCtx;
   }
 
   function unlockAudio() {
-    const ctx = ensureAudio();
-    if (!ctx) return;
     try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
       const buf = ctx.createBuffer(1, 1, 22050);
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -305,8 +307,11 @@
       myName = (document.getElementById('myNameInput').value || '').trim();
       if (!myName) { alert('あなたの名前を入力してください'); return; }
     }
-    unlockAudio();
 
+    // 音声ロック解除でエラーが出ても入室を止めない
+    try { unlockAudio(); } catch (e) {}
+
+    // 先に画面を切り替える
     document.getElementById('viewSetup').style.display = 'none';
     if (role === 'host') {
       document.getElementById('viewHost').style.display = 'block';
@@ -317,7 +322,9 @@
       document.getElementById('playerNameLabel').textContent = myName;
       document.getElementById('playerRoomLabel').textContent = room;
     }
-    connectSSE();
+
+    // 通信接続でエラーが出ても画面はそのまま動かす
+    try { connectSSE(); } catch (e) {}
   }
 
   function connectSSE() {
@@ -355,4 +362,150 @@
     }
   }
 
-  async function publish(payload)
+  async function publish(payload) {
+    try { unlockAudio(); } catch (e) {}
+    receivePayload(payload);
+    try {
+      await fetch(`https://ntfy.sh/${getTopic()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      // 外部送信が弾かれても画面進行は止めない
+    }
+  }
+
+  function pickShuffleCommand(sender) {
+    const active = members.filter(m => m.active).map(m => m.name);
+    const pool = active.length >= 2 ? active : ['A', 'B', 'C', 'D'];
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const a = shuffled[0], b = shuffled[1];
+
+    const commands = [
+      { main: `【手札・全交換】\n${a} ⇄ ${b}`, sub: '2人の手札をすべて入れ替えろ！' },
+      { main: `【全員1枚パス】\n時計回りに1枚ずつ渡す！`, sub: '隣の人に好きな1枚を差し出せ！' },
+      { main: `【逆回りパス】\n反時計回りに1枚ずつ渡す！`, sub: '左隣（逆）へ1枚パス！' },
+      { main: `【ジョーカー以外交換】\n${a} ⇄ ${b}`, sub: 'ジョーカーを持っている人は残して他を交換！' },
+      { main: `【大シャッフル】\n全員のカードを混ぜて配り直し！`, sub: '枚数だけ合わせて運命のリセット！' }
+    ];
+    const picked = commands[Math.floor(Math.random() * commands.length)];
+    return {
+      eid: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      type: 'SHUFFLE',
+      sender,
+      ...picked,
+      time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    };
+  }
+
+  function pressMyShuffle() {
+    if (myUsed) return;
+    try { unlockAudio(); } catch (e) {}
+    myUsed = true;
+    updateMyBtn();
+    sendShuffle(myName);
+  }
+
+  function unlockMyBtn() {
+    try { unlockAudio(); } catch (e) {}
+    myUsed = false;
+    updateMyBtn();
+  }
+
+  function updateMyBtn() {
+    const btn = document.getElementById('myShuffleBtn');
+    const sub = document.getElementById('myBtnSub');
+    if (!btn) return;
+    btn.disabled = myUsed;
+    sub.textContent = myUsed ? '発動済み（待機）' : '1回だけ発動！';
+  }
+
+  function sendShuffle(sender) {
+    const payload = pickShuffleCommand(sender);
+    publish(payload);
+  }
+
+  function resetGame() {
+    try { unlockAudio(); } catch (e) {}
+    const payload = { eid: String(Date.now()), type: 'RESET' };
+    receivePayload(payload);
+    fetch(`https://ntfy.sh/${getTopic()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }
+
+  function handleShuffleEvent(p) {
+    try { unlockAudio(); } catch (e) {}
+    document.body.classList.add('alarm');
+    playSiren();
+
+    const m = members.find(x => x.name === p.sender);
+    if (m) { m.used = true; renderMembers(); }
+
+    const kickerText = `🚨 ${p.sender} がシャッフル発動！`;
+    const isHost = role === 'host';
+    const kEl = document.getElementById(isHost ? 'resKicker' : 'pResKicker');
+    const mEl = document.getElementById(isHost ? 'resMain' : 'pResMain');
+    const sEl = isHost ? document.getElementById('resSub') : null;
+
+    kEl.textContent = kickerText;
+    mEl.textContent = 'シャッフル抽選中...';
+    if (sEl) sEl.textContent = 'ドキドキ...';
+
+    setTimeout(() => {
+      document.body.classList.remove('alarm');
+      playLockIn();
+      mEl.innerHTML = p.main.replace('\n', '<br>');
+      if (sEl) sEl.textContent = p.sub;
+
+      if (isHost) {
+        logs.unshift(p);
+        renderLogs();
+      }
+    }, 1800);
+  }
+
+  function renderMembers() {
+    const box = document.getElementById('memberChips');
+    if (!box) return;
+    box.innerHTML = members.map((m, i) => `
+      <span class="chip ${m.active ? 'active' : ''} ${m.used ? 'used' : ''}" onclick="toggleMember(${i})">
+        ${m.used ? '✓ ' : ''}${m.name}
+      </span>
+    `).join('');
+  }
+  function toggleMember(i) { members[i].active = !members[i].active; renderMembers(); }
+  function addMember() {
+    const inp = document.getElementById('addMemberInput');
+    const v = inp.value.trim();
+    if (!v) return;
+    members.push({ name: v, active: true, used: false });
+    inp.value = '';
+    renderMembers();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById('historyBox');
+    if (!box) return;
+    box.innerHTML = logs.slice(0, 6).map(l => `
+      <div class="log-item">
+        <span><strong>${l.sender}</strong>：${l.main.replace('\n', ' ')}</span>
+        <span style="color:var(--muted);">${l.time}</span>
+      </div>
+    `).join('');
+  }
+
+  function copyShareUrl() {
+    const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => alert('LINE送信用URLをコピーしました！\n' + url));
+    } else {
+      prompt('このURLをLINEに貼ってください', url);
+    }
+  }
+</script>
+</body>
+</html>
