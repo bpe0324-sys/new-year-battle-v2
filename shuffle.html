@@ -140,7 +140,7 @@
       <button class="btn-gold" onclick="enterRoom()" style="flex:1;">ルームに入る</button>
     </div>
     <p style="font-size:0.78rem; color:var(--muted); margin:10px 0 0;">
-      ※ 同じ合言葉なら、Firebase登録なしで全員がリアルタイム連動します（通信失敗時も自端末は止まりません）。
+      ※ 同じ合言葉なら、Firebase登録なしで全員がリアルタイム連動します（SSE不安定時はJSONポーリング併用・通信失敗時も自端末は止まりません）。
     </p>
   </section>
 
@@ -210,15 +210,29 @@
   let soundOn = true;
   let audioCtx = null;
   let es = null;
+  let pollTimer = null;
+  let pollSince = Math.floor(Date.now() / 1000);
   let logs = [];
   let myUsed = false;
   let lastEventId = '';
+  const seenIds = new Set();
 
   const params = new URLSearchParams(location.search);
   if (params.get('room')) {
     document.getElementById('roomInput').value = params.get('room');
     document.getElementById('roleSelect').value = 'player';
     toggleNameBox();
+  }
+
+  function markSeen(eid) {
+    if (!eid) return false;
+    if (seenIds.has(eid)) return true;
+    seenIds.add(eid);
+    if (seenIds.size > 200) {
+      const first = seenIds.values().next().value;
+      seenIds.delete(first);
+    }
+    return false;
   }
 
   function toggleNameBox() {
@@ -308,10 +322,8 @@
       if (!myName) { alert('あなたの名前を入力してください'); return; }
     }
 
-    // 音声ロック解除でエラーが出ても入室を止めない
     try { unlockAudio(); } catch (e) {}
 
-    // 先に画面を切り替える
     document.getElementById('viewSetup').style.display = 'none';
     if (role === 'host') {
       document.getElementById('viewHost').style.display = 'block';
@@ -323,35 +335,64 @@
       document.getElementById('playerRoomLabel').textContent = room;
     }
 
-    // 通信接続でエラーが出ても画面はそのまま動かす
     try { connectSSE(); } catch (e) {}
   }
 
   function connectSSE() {
     if (es) es.close();
-    const url = `https://ntfy.sh/${getTopic()}/sse`;
-    es = new EventSource(url);
-    es.onopen = () => {
-      document.getElementById('connDot').classList.add('on');
-      document.getElementById('connText').textContent = '接続中';
-    };
-    es.onerror = () => {
-      document.getElementById('connDot').classList.remove('on');
-      document.getElementById('connText').textContent = '再接続中';
-    };
-    es.onmessage = (ev) => {
-      try {
-        const packet = JSON.parse(ev.data);
-        if (!packet.message) return;
-        receivePayload(JSON.parse(packet.message));
-      } catch (e) {}
-    };
+    if (pollTimer) clearInterval(pollTimer);
+    pollSince = Math.floor(Date.now() / 1000) - 2;
+
+    try {
+      const url = `https://ntfy.sh/${getTopic()}/sse?since=${pollSince}`;
+      es = new EventSource(url);
+      es.onopen = () => {
+        document.getElementById('connDot').classList.add('on');
+        document.getElementById('connText').textContent = '接続中（SSE）';
+      };
+      es.onerror = () => {
+        document.getElementById('connDot').classList.remove('on');
+        document.getElementById('connText').textContent = 'ポーリング待機中';
+      };
+      es.onmessage = (ev) => {
+        try {
+          const packet = JSON.parse(ev.data);
+          if (!packet.message) return;
+          if (packet.time && packet.time >= pollSince) pollSince = packet.time;
+          receivePayload(JSON.parse(packet.message));
+        } catch (e) {}
+      };
+    } catch (e) {}
+
+    pollTimer = setInterval(pollMessages, 2500);
+    pollMessages();
+  }
+
+  async function pollMessages() {
+    if (!room) return;
+    try {
+      const sinceParam = Math.max(0, pollSince - 1);
+      const url = `https://ntfy.sh/${getTopic()}/json?poll=1&since=${sinceParam}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return;
+      const text = await res.text();
+      const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+      for (const line of lines) {
+        const packet = JSON.parse(line);
+        if (packet.event !== 'message' || !packet.message) continue;
+        if (packet.time && packet.time >= pollSince) pollSince = packet.time;
+        try {
+          receivePayload(JSON.parse(packet.message));
+        } catch (e) {}
+      }
+    } catch (e) {}
   }
 
   function receivePayload(payload) {
     if (!payload || !payload.type) return;
-    if (payload.eid && payload.eid === lastEventId) return;
+    if (payload.eid && (payload.eid === lastEventId || markSeen(payload.eid))) return;
     if (payload.eid) lastEventId = payload.eid;
+
     if (payload.type === 'SHUFFLE') {
       handleShuffleEvent(payload);
     } else if (payload.type === 'RESET') {
@@ -371,8 +412,9 @@
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(payload)
       });
+      setTimeout(pollMessages, 400);
     } catch (e) {
-      // 外部送信が弾かれても画面進行は止めない
+      // 外部送信が弾かれても自端末の進行は止めない
     }
   }
 
@@ -428,7 +470,7 @@
 
   function resetGame() {
     try { unlockAudio(); } catch (e) {}
-    const payload = { eid: String(Date.now()), type: 'RESET' };
+    const payload = { eid: 'reset_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), type: 'RESET' };
     receivePayload(payload);
     fetch(`https://ntfy.sh/${getTopic()}`, {
       method: 'POST',
