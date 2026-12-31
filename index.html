@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="新春バトル" />
+  <meta name="theme-color" content="#0e0e14" />
+  <title>新春・戦略頭脳バトル 完全版</title>
+  <style>
+    :root {
+      --bg-dark: #0e0e14; --bg-card: #181822; --bg-card-2: #222230;
+      --gold: #d4af37; --gold-light: #f3d56b; --crimson: #c83232;
+      --text-main: #f5f3ef; --text-muted: #9e9ea8; --border: #2e2e40;
+      --success: #2ea043; --warn: #d29922; --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: radial-gradient(circle at top, #1d1624 0%, var(--bg-dark) 65%);
+      color: var(--text-main); min-height: 100vh; overflow-x: hidden;
+      padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      position: sticky; top: 0; z-index: 100; background: rgba(14,14,20,0.94);
+      backdrop-filter: blur(12px); border-bottom: 1px solid rgba(212,175,55,0.35);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; color: var(--gold-light); cursor: pointer; }
+    .score-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; font-weight: 700; }
+    .team-badge { padding: 5px 11px; border-radius: 999px; border: 1px solid transparent; }
+    .team-red { background: rgba(200,50,50,0.22); border-color: rgba(200,50,50,0.7); color: #ff9c9c; }
+    .team-white { background: rgba(95,168,211,0.2); border-color: rgba(95,168,211,0.7); color: #d6ecff; }
+    .team-adult { background: rgba(212,175,55,0.2); border-color: rgba(212,175,55,0.75); color: var(--gold-light); }
+    .team-kids { background: rgba(46,160,67,0.22); border-color: rgba(46,160,67,0.75); color: #8ee5a0; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 12px; font-weight: 700; transition: transform 0.12s ease; }
+    button:active { transform: scale(0.96); }
+    .btn-gold { background: linear-gradient(135deg, #d4af37, #a8821c); color: #111; padding: 10px 14px; }
+    .btn-crimson { background: linear-gradient(135deg, #c83232, #8a1c1c); color: #fff; padding: 10px 14px; }
+    .btn-ghost { background: var(--bg-card-2); color: var(--text-main); border: 1px solid var(--border); padding: 8px 12px; font-size: 0.85rem; }
+    main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 64px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 640px) { .mode-bar { grid-template-columns: 1fr; } }
+    .mode-pill { background: var(--bg-card); border: 2px solid var(--border); border-radius: var(--radius); padding: 14px; text-align: left; color: var(--text-main); }
+    .mode-pill.selected { border-color: var(--gold); background: linear-gradient(145deg, #26201a, #181822); }
+    .mode-pill .title { font-size: 1rem; font-weight: 800; color: var(--gold-light); }
+    .mode-pill .desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+    .game-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+    @media (max-width: 780px) { .game-grid { grid-template-columns: 1fr; } }
+    .game-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; position: relative; overflow: hidden; }
+    .game-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--crimson), var(--gold)); }
+    .game-card h3 { margin: 0; font-size: 1.15rem; color: var(--gold-light); }
+    .game-card p { margin: 0; font-size: 0.86rem; color: var(--text-muted); line-height: 1.5; }
+    .tag { display: inline-block; font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; background: rgba(212,175,55,0.16); color: var(--gold-light); font-weight: 700; margin-bottom: 6px; }
+    .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .stage-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .stage-tab { background: var(--bg-card-2); color: var(--text-muted); border: 1px solid var(--border); padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; }
+    .stage-tab.active { background: var(--gold); color: #111; border-color: var(--gold); }
+    .stage-tab.solved { border-color: var(--success); color: #8ee5a0; }
+    .cipher-box { background: #0b0b10; border: 1px solid rgba(212,175,55,0.45); border-radius: 12px; padding: 18px; font-size: 1.1rem; line-height: 1.75; margin: 12px 0; text-align: center; }
+    input[type="text"], select, textarea { background: #0e0e14; color: var(--text-main); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 1rem; font-family: inherit; }
+    .hold-card { background: linear-gradient(145deg, #252030, #161620); border: 2px dashed var(--gold); border-radius: var(--radius); padding: 36px 20px; text-align: center; user-select: none; margin: 14px 0; }
+    .hold-card.revealed { border-style: solid; background: linear-gradient(145deg, #321818, #1a1520); }
+    .spy-wrapper { display: grid; grid-template-columns: 36px repeat(5, 1fr); gap: 6px; max-width: 520px; margin: 14px auto; }
+    .clue-cell { display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; color: var(--gold-light); background: rgba(212,175,55,0.1); border-radius: 8px; min-height: 34px; }
+    .spy-cell { aspect-ratio: 1/1; border-radius: 10px; background: #242436; border: 1px solid #3c3c55; color: #fff; font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .spy-cell.opened { background: #12121a; border-color: #2a2a38; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--bg-card); border: 1px solid var(--gold); border-radius: var(--radius); max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; }
+    .member-row { display: grid; grid-template-columns: 1fr 110px 100px; gap: 8px; align-items: center; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand" onclick="showScreen('home')"><span>🎍</span><span>新春・戦略頭脳バトル</span></div>
+  <div id="scoreStrip" class="score-strip"></div>
+  <div class="header-actions">
+    <button class="btn-ghost" id="soundToggleBtn" onclick="toggleSound()">🔊</button>
+    <button class="btn-ghost" onclick="openMemberModal()">⚙️ 組分け</button>
+    <button class="btn-gold" onclick="openResultModal()">🏆 結果</button>
+  </div>
+</header>
+
+<main>
+  <section id="screen-home" class="screen active">
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px;">
+        <h2 style="margin:0; font-size:1.15rem; color:var(--gold-light);">対戦モードを選ぶ</h2>
+        <span style="font-size:0.78rem; color:#8ee5a0;">💾 自動セーブ対応</span>
+      </div>
+      <div class="mode-bar">
+        <button class="mode-pill" id="mode-solo" onclick="setGameMode('solo')"><div class="title">⚔️ 個人戦</div><div class="desc">4人それぞれのスコアで勝負。</div></button>
+        <button class="mode-pill" id="mode-team" onclick="setGameMode('team')"><div class="title">🏮 紅白チーム戦</div><div class="desc">紅組 vs 白組で協力＆先取。</div></button>
+        <button class="mode-pill" id="mode-adult" onclick="setGameMode('adult')"><div class="title">🔥 大人 vs 子ども</div><div class="desc">世代間ガチ対決。</div></button>
+      </div>
+      <div id="rosterPreview" style="font-size:0.85rem; color:var(--text-muted);"></div>
+    </div>
+
+    <div class="game-grid">
+      <div class="game-card"><div><span class="tag">推理・暗号 / 全5問</span><h3>🕵️ ミステリー・フォース</h3><p>干支・数字・論理の謎解き。</p></div><button class="btn-crimson" onclick="startMystery()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">捜査ファイル / 全6問</span><h3>🔍 正月謎解き・捜査ファイル</h3><p>誤答ペナルティ＋捜査メモ付き。</p></div><button class="btn-crimson" onclick="startCaseFile()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">心理戦 / 16お題</span><h3>🐺 偽物の使者</h3><p>長押し覗き見防止の役職ワードウルフ。</p></div><button class="btn-crimson" onclick="startWolf()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">記憶戦 / 5×5盤面</span><h3>🧠 スパイ・コード</h3><p>4.5秒記憶＋お宝奪い合い。</p></div><button class="btn-crimson" onclick="startSpy()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">画像＋自動生成 / 全50問</span><h3>👀 間違い探し50問</h3><p>かんたん〜激ムズまで難易度別。</p></div><button class="btn-crimson" onclick="startDiff50()">プレイする</button></div>
+      <div class="game-card"><div><span class="tag">別ページ連携</span><h3>📸 スマホ謎解き＆ミッション</h3><p>mission.html を追加すると起動できます。</p></div><button class="btn-ghost" onclick="location.href='mission.html'">mission.html を開く</button></div>
+    </div>
+  </section>
+
+  <section id="screen-mystery" class="screen">
+    <div class="row" style="margin-bottom:10px;"><button class="btn-ghost" onclick="showScreen('home')">← ホーム</button><div style="font-weight:800; color:var(--gold-light);">🕵️ ミステリー・フォース</div><div id="mysteryTimer" style="font-weight:800; color:#ff9c9c;">⏱ 0:00</div></div>
+    <div class="stage-tabs" id="mysteryTabs"></div>
+    <div class="panel">
+      <div class="row"><h3 id="mysteryTitle" style="margin:0; color:var(--gold-light);"></h3><span id="mysteryDiff" class="tag"></span></div>
+      <div id="mysteryQuestion" class="cipher-box"></div>
+      <div id="mysteryHintArea" style="font-size:0.9rem; color:#f3d56b; margin-bottom:10px;"></div>
+      <div class="row">
+        <button class="btn-ghost" onclick="revealMysteryHint()">💡 ヒント</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="mysteryInput" placeholder="答えを入力" />
+          <select id="mysterySolver"></select>
+          <button class="btn-gold" onclick="submitMystery()">解答</button>
+        </div>
+      </div>
+      <div id="mysteryFeedback" style="margin-top:10px; font-weight:700;"></div>
+    </div>
+  </section>
+
+  <section id="screen-casefile" class="screen">
+    <div class="row" style="margin-bottom:10px;"><button class="btn-ghost" onclick="showScreen('home')">← ホーム</button><div style="font-weight:800; color:var(--gold-light);">🔍 正月謎解き・捜査ファイル</div><div id="caseProgressLabel" style="font-weight:800; color:#8ee5a0;">0 / 6</div></div>
+    <div class="stage-tabs" id="caseTabs"></div>
+    <div class="panel">
+      <div class="row"><h3 id="caseTitle" style="margin:0; color:var(--gold-light);"></h3><span id="caseMeta" class="tag"></span></div>
+      <div id="casePrompt" class="cipher-box"></div>
+      <div id="caseHints" style="font-size:0.9rem; color:#f3d56b; margin-bottom:10px;"></div>
+      <div class="row">
+        <button class="btn-ghost" onclick="revealCaseHint()">💡 ヒント</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="caseInput" placeholder="答えを入力" />
+          <select id="caseSolver"></select>
+          <button class="btn-gold" onclick="submitCase()">提出</button>
+        </div>
+      </div>
+      <div id="caseFeedback" style="margin-top:10px; font-weight:700;"></div>
+    </div>
+    <div class="panel"><div style="font-weight:800; color:var(--gold-light); margin-bottom:6px;">📝 捜査メモ</div><textarea id="caseMemo" rows="3" style="width:100%;" oninput="saveState()"></textarea></div>
+  </section>
+
+  <section id="screen-wolf" class="screen">
+    <div class="row" style="margin-bottom:10px;"><button class="btn-ghost" onclick="showScreen('home')">← ホーム</button><div style="font-weight:800; color:var(--gold-light);">🐺 偽物の使者</div><button class="btn-ghost" onclick="initWolfGame()">🔄 次へ</button></div>
+    <div id="wolfSetupPanel" class="panel">
+      <div class="row"><span id="wolfTurnLabel" style="font-weight:800; color:var(--gold-light);"></span><span id="wolfProgress" style="color:var(--text-muted);"></span></div>
+      <div id="wolfHoldCard" class="hold-card" onmousedown="wolfPeek(true)" onmouseup="wolfPeek(false)" onmouseleave="wolfPeek(false)" ontouchstart="wolfPeek(true)" ontouchend="wolfPeek(false)">
+        <div id="wolfHoldText" style="font-size:1.2rem; font-weight:800;">👆 長押しで確認</div>
+        <div id="wolfHoldSub" style="font-size:0.85rem; color:var(--text-muted); margin-top:8px;">指を離すと隠れます</div>
+      </div>
+      <div style="text-align:right;"><button class="btn-gold" onclick="wolfNextPlayer()">次の人へ →</button></div>
+    </div>
+    <div id="wolfDiscussPanel" class="panel" style="display:none;">
+      <div class="row"><h3 style="margin:0; color:var(--gold-light);">議論フェーズ</h3><div id="wolfTimer" style="font-size:1.3rem; font-weight:900; color:#ff9c9c;">03:00</div></div>
+      <div class="row" style="margin:12px 0;"><button class="btn-ghost" onclick="toggleWolfTimer()">⏯ タイマー</button><button class="btn-crimson" onclick="showWolfResultForm()">投票判定へ</button></div>
+      <div id="wolfResultForm" style="display:none;">
+        <select id="wolfVotedOut" style="width:100%; margin-bottom:8px;"></select>
+        <div id="wolfReverseBox" style="display:none; margin-bottom:8px;"><select id="wolfGuessKnight" style="width:100%;"></select></div>
+        <button class="btn-gold" onclick="judgeWolf()">勝敗確定</button>
+        <div id="wolfFinalMsg" style="margin-top:10px; font-weight:800;"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-spy" class="screen">
+    <div class="row" style="margin-bottom:10px;"><button class="btn-ghost" onclick="showScreen('home')">← ホーム</button><div style="font-weight:800; color:var(--gold-light);">🧠 スパイ・コード</div><button class="btn-ghost" onclick="initSpyGame()">🔄 リセット</button></div>
+    <div class="panel">
+      <div class="row"><div id="spyTurnBanner" style="font-weight:800;"></div><div id="spyMemoBadge" style="color:var(--gold-light); font-weight:700;"></div></div>
+      <div class="spy-wrapper" id="spyGrid"></div>
+      <div id="spyLog" style="text-align:center; font-weight:700; margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <section id="screen-diff50" class="screen">
+    <div class="row" style="margin-bottom:10px;"><button class="btn-ghost" onclick="showScreen('home')">← ホーム</button><div style="font-weight:800; color:var(--gold-light);">👀 間違い探し50問</div><div id="diffProgress" style="font-weight:800; color:#8ee5a0;">0 / 50</div></div>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-ghost" onclick="filterDiff('all')">全50問</button>
+          <button class="btn-ghost" onclick="filterDiff('easy')">★ かんたん</button>
+          <button class="btn-ghost" onclick="filterDiff('normal')">★★ ふつう</button>
+          <button class="btn-ghost" onclick="filterDiff('hard')">★★★ むずかしい</button>
+          <button class="btn-ghost" onclick="filterDiff('extreme')">★★★★ 激ムズ</button>
+        </div>
+        <select id="diffSolver"></select>
+      </div>
+      <div class="row" style="margin-bottom:8px;"><h3 id="diffTitle" style="margin:0; color:var(--gold-light);"></h3><span id="diffBadge" class="tag"></span></div>
+      <div id="diffStage" style="background:#0b0b10; border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center;">
+        <div id="diffImageWrap" style="display:none;">
+          <img id="diffImg" src="" alt="間違い探し" style="max-width:100%; border-radius:10px;" />
+          <p id="diffImgNote" style="font-size:0.85rem; color:var(--text-muted); margin:8px 0 0;"></p>
+        </div>
+        <div id="diffGridWrap" style="display:grid; gap:6px; max-width:460px; margin:0 auto;"></div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn-ghost" onclick="prevDiff()">← 前</button>
+        <button class="btn-gold" id="diffImgClearBtn" style="display:none;" onclick="markDiffCleared()">見つけた！（＋pt）</button>
+        <button class="btn-ghost" onclick="nextDiff()">次 →</button>
+      </div>
+      <div id="diffFeedback" style="margin-top:10px; font-weight:700; text-align:center;"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="memberModal"><div class="modal"><div class="row" style="margin-bottom:12px;"><h3 style="margin:0; color:var(--gold-light);">⚙️ 組分け</h3><button class="btn-ghost" onclick="closeModal('memberModal')">閉じる</button></div><div id="memberEditorList"></div><div class="row" style="margin-top:12px;"><button class="btn-ghost" onclick="addAdultMember()">＋ 大人追加</button><button class="btn-gold" onclick="saveMembers()">保存</button></div></div></div>
+<div class="modal-bg" id="resultModal"><div class="modal"><div class="row" style="margin-bottom:12px;"><h3 style="margin:0; color:var(--gold-light);">🏆 結果発表</h3><button class="btn-ghost" onclick="closeModal('resultModal')">閉じる</button></div><div id="resultContent"></div><div style="text-align:right; margin-top:14px;"><button class="btn-crimson" onclick="resetScores()">リセット</button></div></div></div>
+
+<script>
+  const SAVE_KEY = 'new_year_battle_v5_save';
+  let soundOn = true, audioCtx = null, gameMode = 'team';
+  let members = [
+    { id:'m1', name:'中2女子', group:'kids', team:'red', score:0 },
+    { id:'m2', name:'小6女子', group:'kids', team:'white', score:0 },
+    { id:'m3', name:'小6男子', group:'kids', team:'red', score:0 },
+    { id:'m4', name:'小3男子', group:'kids', team:'white', score:0 },
+    { id:'a1', name:'大人A', group:'adult', team:'red', score:0 },
+    { id:'a2', name:'大人B', group:'adult', team:'white', score:0 }
+  ];
+  let mSolved = [false,false,false,false,false], cSolved = Array(6).fill(false), diffCleared = {};
+
+  function playTone(freq, dur=0.12, type='sine') {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch(e) {}
+  }
+  function playSuccess() { playTone(523,0.1); setTimeout(()=>playTone(659,0.1),90); setTimeout(()=>playTone(784,0.22),180); }
+  function playError() { playTone(190,0.18,'sawtooth'); }
+  function toggleSound() { soundOn = !soundOn; document.getElementById('soundToggleBtn').textContent = soundOn ? '🔊' : '🔇'; }
+
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ gameMode, members, mSolved, cSolved, diffCleared, caseMemo: document.getElementById('caseMemo')?.value || '' })); } catch(e) {}
+  }
+  function loadState() {
+    try {
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!d) return;
+      gameMode = d.gameMode || gameMode; members = d.members || members;
+      mSolved = d.mSolved || mSolved; cSolved = d.cSolved || cSolved; diffCleared = d.diffCleared || {};
+      if (document.getElementById('caseMemo') && typeof d.caseMemo === 'string') document.getElementById('caseMemo').value = d.caseMemo;
+    } catch(e) {}
+  }
+
+  function getActivePlayers() { return gameMode === 'adult' ? members : members.filter(m => m.group === 'kids'); }
+  function getTeamLabel(k) { return gameMode === 'adult' ? (k==='adult'?'👑 大人':'⚡ 子ども') : (k==='red'?'🔴 紅組':'⚪ 白組'); }
+  function getTeamScores() {
+    if (gameMode === 'adult') return { adult: members.filter(m=>m.group==='adult').reduce((a,b)=>a+b.score,0), kids: members.filter(m=>m.group==='kids').reduce((a,b)=>a+b.score,0) };
+    const kids = members.filter(m=>m.group==='kids');
+    return { red: kids.filter(m=>m.team==='red').reduce((a,b)=>a+b.score,0), white: kids.filter(m=>m.team==='white').reduce((a,b)=>a+b.score,0) };
+  }
+  function addScoreByActorId(actorId, pts) {
+    if (actorId.startsWith('team_')) {
+      const key = actorId.replace('team_','');
+      const list = getActivePlayers().filter(m => (gameMode==='adult'?m.group:m.team) === key);
+      if (list[0]) list[0].score += pts;
+    } else {
+      const m = members.find(x => x.id === actorId);
+      if (m) m.score += pts;
+    }
+    renderHeader(); saveState();
+  }
+  function getOpponentTeamActor(actorId) {
+    return { team_red:'team_white', team_white:'team_red', team_adult:'team_kids', team_kids:'team_adult' }[actorId] || null;
+  }
+  function setGameMode(mode) {
+    gameMode = mode;
+    document.querySelectorAll('.mode-pill').forEach(el => el.classList.remove('selected'));
+    document.getElementById('mode-' + mode).classList.add('selected');
+    renderHeader(); renderRosterPreview(); saveState();
+  }
+  function renderHeader() {
+    const strip = document.getElementById('scoreStrip');
+    if (gameMode === 'solo') {
+      strip.innerHTML = getActivePlayers().map(m => `<span class="team-badge" style="background:#222230;border-color:#3a3a4f;">${m.name}: ${m.score}pt</span>`).join('');
+    } else {
+      const ts = getTeamScores(), k1 = gameMode==='adult'?'adult':'red', k2 = gameMode==='adult'?'kids':'white';
+      strip.innerHTML = `<span class="team-badge team-${k1}">${getTeamLabel(k1)}: ${ts[k1]}pt</span><span class="team-badge team-${k2}">${getTeamLabel(k2)}: ${ts[k2]}pt</span>`;
+    }
+  }
+  function renderRosterPreview() {
+    const el = document.getElementById('rosterPreview');
+    if (gameMode === 'solo') el.innerHTML = `参加：${getActivePlayers().map(m=>m.name).join(' / ')}`;
+    else if (gameMode === 'team') el.innerHTML = `🔴 紅組：${getActivePlayers().filter(m=>m.team==='red').map(m=>m.name).join('・')} ／ ⚪ 白組：${getActivePlayers().filter(m=>m.team==='white').map(m=>m.name).join('・')}`;
+    else el.innerHTML = `👑 大人：${members.filter(m=>m.group==='adult').map(m=>m.name).join('・')} ／ ⚡ 子ども：${members.filter(m=>m.group==='kids').map(m=>m.name).join('・')}`;
+  }
+  function showScreen(id) { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById('screen-'+id).classList.add('active'); window.scrollTo({top:0}); }
+  function openMemberModal() {
+    document.getElementById('memberEditorList').innerHTML = members.map((m,i)=>`<div class="member-row"><input type="text" value="${m.name}" id="en-${i}"/><select id="eg-${i}"><option value="kids" ${m.group==='kids'?'selected':''}>子ども</option><option value="adult" ${m.group==='adult'?'selected':''}>大人</option></select><select id="et-${i}"><option value="red" ${m.team==='red'?'selected':''}>紅組</option><option value="white" ${m.team==='white'?'selected':''}>白組</option></select></div>`).join('');
+    document.getElementById('memberModal').classList.add('open');
+  }
+  function addAdultMember() { members.push({id:'a'+Date.now(), name:'大人'+(members.filter(m=>m.group==='adult').length+1), group:'adult', team:'red', score:0}); openMemberModal(); }
+  function saveMembers() { members.forEach((m,i)=>{ m.name=document.getElementById('en-'+i).value.trim()||m.name; m.group=document.getElementById('eg-'+i).value; m.team=document.getElementById('et-'+i).value; }); closeModal('memberModal'); renderHeader(); renderRosterPreview(); saveState(); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openResultModal() {
+    const box = document.getElementById('resultContent');
+    if (gameMode === 'solo') box.innerHTML = [...getActivePlayers()].sort((a,b)=>b.score-a.score).map((m,i)=>`<div class="row" style="padding:8px;border-bottom:1px solid var(--border);"><span>${i+1}位 ${m.name}</span><strong>${m.score}pt</strong></div>`).join('');
+    else { const ts = getTeamScores(), k1 = gameMode==='adult'?'adult':'red', k2 = gameMode==='adult'?'kids':'white'; box.innerHTML = `<div class="row" style="padding:10px;background:#222230;border-radius:10px;margin-bottom:8px;"><span>${getTeamLabel(k1)}</span><strong>${ts[k1]}pt</strong></div><div class="row" style="padding:10px;background:#222230;border-radius:10px;"><span>${getTeamLabel(k2)}</span><strong>${ts[k2]}pt</strong></div>`; }
+    document.getElementById('resultModal').classList.add('open');
+  }
+  function resetScores() { members.forEach(m=>m.score=0); mSolved=[false,false,false,false,false]; cSolved=Array(6).fill(false); diffCleared={}; saveState(); renderHeader(); openResultModal(); }
+  function fillSolverSelect(id) {
+    const sel = document.getElementById(id);
+    if (gameMode==='team') sel.innerHTML = `<option value="team_red">🔴 紅組</option><option value="team_white">⚪ 白組</option>`;
+    else if (gameMode==='adult') sel.innerHTML = `<option value="team_kids">⚡ 子ども</option><option value="team_adult">👑 大人</option>`;
+    else sel.innerHTML = getActivePlayers().map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  }
+
+  // Mystery
+  const mysteryStages = [
+    { title:'第1問：干支暗号', diff:'★★☆', q:'(うま＋とり)×いぬ−ひつじ を12で割った余りの干支は？', hints:['十二支の番号','179÷12の余り11','いぬ'], answers:['いぬ','戌'], pts:50 },
+    { title:'第2問：論理', diff:'★★★', q:'A「Bが犯人」B「Dが犯人」C「無実」D「Bはウソ」。真実は1人だけ。犯人は？', hints:['BとDは逆','AとCはウソ','C'], answers:['c','ｃ'], pts:70 },
+    { title:'第3問：言葉法則', diff:'★★☆', q:'おとそ→おとし／もち→もつ。では「たこ」は？', hints:['末尾に注目','そ→し','たけ'], answers:['たけ'], pts:60 },
+    { title:'第4問：数列', diff:'★★★', q:'1→2→4→7→11→16→？', hints:['+1,+2,+3,+4,+5','16+6','22'], answers:['22'], pts:50 },
+    { title:'第5問：方位', diff:'★★★', q:'北の反対を表す英語の頭文字1文字は？', hints:['South','S','s'], answers:['s','ｓ'], pts:70 }
+  ];
+  let mCurrent=0, mHintIdx=0, mSec=0, mTimerObj=null;
+  function startMystery(){ showScreen('mystery'); fillSolverSelect('mysterySolver'); loadMysteryStage(mCurrent); clearInterval(mTimerObj); mSec=0; mTimerObj=setInterval(()=>{mSec++; document.getElementById('mysteryTimer').textContent=`⏱ ${Math.floor(mSec/60)}:${String(mSec%60).padStart(2,'0')}`;},1000); }
+  function loadMysteryStage(i){ mCurrent=i; mHintIdx=0; const st=mysteryStages[i]; document.getElementById('mysteryTabs').innerHTML=mysteryStages.map((_,idx)=>`<button class="stage-tab ${idx===i?'active':''} ${mSolved[idx]?'solved':''}" onclick="loadMysteryStage(${idx})">第${idx+1}問</button>`).join(''); document.getElementById('mysteryTitle').textContent=st.title; document.getElementById('mysteryDiff').textContent=st.diff; document.getElementById('mysteryQuestion').textContent=st.q; document.getElementById('mysteryHintArea').textContent=''; document.getElementById('mysteryInput').value=''; document.getElementById('mysteryFeedback').textContent=mSolved[i]?'✅ 解決済み':''; }
+  function revealMysteryHint(){ const st=mysteryStages[mCurrent]; if(mHintIdx<st.hints.length){ document.getElementById('mysteryHintArea').innerHTML+=`<div>💡 ${st.hints[mHintIdx++]}</div>`; playTone(440,0.08); } }
+  function submitMystery(){ const st=mysteryStages[mCurrent], v=document.getElementById('mysteryInput').value.trim().toLowerCase(), fb=document.getElementById('mysteryFeedback'); if(!v)return; if(st.answers.some(a=>a.toLowerCase()===v)){ if(!mSolved[mCurrent]){ mSolved[mCurrent]=true; const pts=Math.max(20,st.pts-mHintIdx*10); addScoreByActorId(document.getElementById('mysterySolver').value,pts); playSuccess(); fb.textContent=`🎉 +${pts}pt`; loadMysteryStage(mCurrent); } } else { playError(); fb.textContent='❌ 不正解'; } }
+
+  // Case File
+  const caseStages = [
+    { title:'File 01', pts:40, q:'「年」を割って「千」と残る漢字は？', hints:['上の部分','一','ノ'], answers:['一','ノ','丿'] },
+    { title:'File 02', pts:50, q:'鏡餅(2)+おせち(3)+獅子舞(1)=?', hints:['足し算','6'], answers:['6','６'] },
+    { title:'File 03', pts:60, q:'(x+3)÷2=10 のxは？', hints:['逆算','17'], answers:['17','１７'] },
+    { title:'File 04', pts:60, q:'1日に長針と短針が重なる回数の目安は？', hints:['11×2','22'], answers:['22','２２'] },
+    { title:'File 05', pts:70, q:'「お」の次の行は？', hints:['か行','か'], answers:['か','か行'] },
+    { title:'File 06', pts:90, q:'除夜の鐘に対応する数字は(0か4)？', hints:['0'], answers:['0','０'] }
+  ];
+  let cCurrent=0, cHintIdx=0;
+  function startCaseFile(){ showScreen('casefile'); fillSolverSelect('caseSolver'); loadCaseStage(cCurrent); }
+  function loadCaseStage(i){ cCurrent=i; cHintIdx=0; const st=caseStages[i]; document.getElementById('caseProgressLabel').textContent=`${cSolved.filter(Boolean).length} / 6`; document.getElementById('caseTabs').innerHTML=caseStages.map((_,idx)=>`<button class="stage-tab ${idx===i?'active':''} ${cSolved[idx]?'solved':''}" onclick="loadCaseStage(${idx})">File ${idx+1}</button>`).join(''); document.getElementById('caseTitle').textContent=st.title; document.getElementById('caseMeta').textContent=`${st.pts}pt`; document.getElementById('casePrompt').textContent=st.q; document.getElementById('caseHints').textContent=''; document.getElementById('caseInput').value=''; document.getElementById('caseFeedback').textContent=cSolved[i]?'✅ 解決済み':''; }
+  function revealCaseHint(){ const st=caseStages[cCurrent]; if(cHintIdx<st.hints.length){ document.getElementById('caseHints').innerHTML+=`<div>💡 ${st.hints[cHintIdx++]}</div>`; playTone(440,0.08); } }
+  function submitCase(){ const st=caseStages[cCurrent], actor=document.getElementById('caseSolver').value, v=document.getElementById('caseInput').value.trim().toLowerCase(), fb=document.getElementById('caseFeedback'); if(!v)return; if(st.answers.some(a=>a.toLowerCase()===v)){ if(!cSolved[cCurrent]){ cSolved[cCurrent]=true; const pts=Math.max(25,st.pts-cHintIdx*10); addScoreByActorId(actor,pts); playSuccess(); fb.textContent=`🔓 +${pts}pt`; loadCaseStage(cCurrent); } } else { playError(); const opp=getOpponentTeamActor(actor); if(opp)addScoreByActorId(opp,10); fb.textContent=opp?'❌ 相手陣営に+10pt':'❌ 不正解'; } }
+
+  // Wolf
+  const wolfPairs=[['お雑煮','おしるこ'],['初詣','除夜の鐘'],['こたつ','ストーブ'],['おせち','オードブル'],['みかん','りんご'],['トランプ','UNO'],['お年玉','お小遣い'],['Switch','スマホ']];
+  let wPlayers=[], wIdx=0, wWolfId=null, wKnightId=null, wPair=[], wTimer=null, wLeft=180;
+  function startWolf(){ showScreen('wolf'); initWolfGame(); }
+  function initWolfGame(){ clearInterval(wTimer); wLeft=180; document.getElementById('wolfTimer').textContent='03:00'; document.getElementById('wolfSetupPanel').style.display='block'; document.getElementById('wolfDiscussPanel').style.display='none'; document.getElementById('wolfResultForm').style.display='none'; wPlayers=[...getActivePlayers()]; wPair=wolfPairs[Math.floor(Math.random()*wolfPairs.length)]; const sh=[...wPlayers].sort(()=>Math.random()-0.5); wWolfId=sh[0].id; wKnightId=sh.length>=3?sh[1].id:null; wIdx=0; updateWolfTurnUI(); }
+  function updateWolfTurnUI(){ const p=wPlayers[wIdx]; document.getElementById('wolfTurnLabel').textContent=`👉 ${p.name}`; document.getElementById('wolfProgress').textContent=`${wIdx+1}/${wPlayers.length}`; wolfPeek(false); }
+  function wolfPeek(show){ const c=document.getElementById('wolfHoldCard'), t=document.getElementById('wolfHoldText'), s=document.getElementById('wolfHoldSub'); if(!show){c.classList.remove('revealed'); t.textContent='👆 長押しで確認'; s.textContent='指を離すと隠れます'; return;} const p=wPlayers[wIdx]; c.classList.add('revealed'); if(p.id===wWolfId){t.textContent=`お題：【 ${wPair[1]} 】`; s.textContent='ウルフかも！';} else if(p.id===wKnightId){const wf=wPlayers.find(x=>x.id===wWolfId); t.textContent=`お題：【 ${wPair[0]} 】（白騎士）`; s.textContent=`ウルフは${wf.name}`;} else {t.textContent=`お題：【 ${wPair[0]} 】`; s.textContent='市民';} }
+  function wolfNextPlayer(){ if(wIdx<wPlayers.length-1){wIdx++; updateWolfTurnUI();} else { document.getElementById('wolfSetupPanel').style.display='none'; document.getElementById('wolfDiscussPanel').style.display='block'; const opts=wPlayers.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); document.getElementById('wolfVotedOut').innerHTML=opts; document.getElementById('wolfGuessKnight').innerHTML=opts; } }
+  function toggleWolfTimer(){ if(wTimer){clearInterval(wTimer); wTimer=null; return;} wTimer=setInterval(()=>{if(wLeft>0){wLeft--; document.getElementById('wolfTimer').textContent=`${String(Math.floor(wLeft/60)).padStart(2,'0')}:${String(wLeft%60).padStart(2,'0')}`;}},1000); }
+  function showWolfResultForm(){ document.getElementById('wolfResultForm').style.display='block'; const sel=document.getElementById('wolfVotedOut'); const t=()=>{document.getElementById('wolfReverseBox').style.display=(sel.value===wWolfId&&wKnightId)?'block':'none';}; sel.onchange=t; t(); }
+  function judgeWolf(){ const outId=document.getElementById('wolfVotedOut').value, gId=document.getElementById('wolfGuessKnight').value, wf=wPlayers.find(x=>x.id===wWolfId); let won=false; if(outId!==wWolfId){won=true; document.getElementById('wolfFinalMsg').textContent=`🐺 ウルフ勝利（${wf.name}）`;} else if(wKnightId&&gId===wKnightId){won=true; document.getElementById('wolfFinalMsg').textContent=`⚡ 逆転勝利`;} else {document.getElementById('wolfFinalMsg').textContent=`🎉 市民勝利（ウルフ:${wf.name}）`;} if(won)addScoreByActorId(wWolfId,60); else wPlayers.filter(p=>p.id!==wWolfId).forEach(p=>addScoreByActorId(p.id,25)); playSuccess(); }
+
+  // Spy
+  let spyBoard=[], spyTurnList=[], spyTurnIdx=0, spyShowClues=true, spyTimer=null;
+  function startSpy(){ showScreen('spy'); initSpyGame(); }
+  function initSpyGame(){ clearTimeout(spyTimer); spyShowClues=true; spyTurnIdx=0; spyTurnList=gameMode==='team'?[{key:'team_red',label:'🔴 紅組'},{key:'team_white',label:'⚪ 白組'}]:gameMode==='adult'?[{key:'team_kids',label:'⚡ 子ども'},{key:'team_adult',label:'👑 大人'}]:getActivePlayers().map(m=>({key:m.id,label:m.name})); const types=[...Array(4).fill('bomb'),...Array(4).fill('trap'),...Array(3).fill('radar'),...Array(2).fill('otoshidama'),...Array(12).fill('treasure')].sort(()=>Math.random()-0.5); spyBoard=types.map(t=>({type:t,open:false})); document.getElementById('spyLog').textContent='👀 4.5秒記憶！'; renderSpy(); spyTimer=setTimeout(()=>{spyShowClues=false; document.getElementById('spyLog').textContent='開始！'; renderSpy();},4500); }
+  function renderSpy(){ const turn=spyTurnList[spyTurnIdx]; document.getElementById('spyTurnBanner').textContent=turn.label; document.getElementById('spyMemoBadge').textContent=spyShowClues?'🔥 記憶中':'🧠 推理中'; const grid=document.getElementById('spyGrid'); grid.innerHTML='<div class="clue-cell">💣</div>'; for(let c=0;c<5;c++){let n=0;for(let r=0;r<5;r++)if(spyBoard[r*5+c].type==='bomb')n++; grid.innerHTML+=`<div class="clue-cell">${spyShowClues?n:'?'}</div>`;} for(let r=0;r<5;r++){let n=0;for(let c=0;c<5;c++)if(spyBoard[r*5+c].type==='bomb')n++; grid.innerHTML+=`<div class="clue-cell">${spyShowClues?n:'?'}</div>`; for(let c=0;c<5;c++){const idx=r*5+c, cell=spyBoard[idx], icon=cell.open?({treasure:'💎',otoshidama:'🧧',radar:'📡',trap:'⚠️',bomb:'💣'}[cell.type]):'❓'; grid.innerHTML+=`<button class="spy-cell ${cell.open?'opened':''}" onclick="openSpyCell(${idx})">${icon}</button>`;}} }
+  function openSpyCell(idx){ if(spyShowClues||spyBoard[idx].open)return; const cell=spyBoard[idx]; cell.open=true; const turn=spyTurnList[spyTurnIdx], log=document.getElementById('spyLog'); if(cell.type==='treasure'){addScoreByActorId(turn.key,30);playTone(660,0.12);log.textContent='💎 +30pt';}else if(cell.type==='otoshidama'){addScoreByActorId(turn.key,50);playSuccess();log.textContent='🧧 +50pt';}else if(cell.type==='radar'){const r=Math.floor(idx/5),c=idx%5;let near=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<5&&nc>=0&&nc<5&&spyBoard[nr*5+nc].type==='bomb')near++;}playTone(480,0.12);log.textContent=`📡 周囲爆弾 ${near}個`;}else if(cell.type==='trap'){addScoreByActorId(turn.key,-15);playError();log.textContent='⚠️ -15pt';}else{addScoreByActorId(turn.key,-35);playError();log.textContent='💣 -35pt';} spyTurnIdx=(spyTurnIdx+1)%spyTurnList.length; renderSpy(); }
+
+  // Diff 50
+  const diffData = [
+    { id:1, level:'easy', title:'【画像】こたつとレオンくん', pts:40, img:'diff_e3.jpg', note:'違い4か所' },
+    { id:2, level:'normal', title:'【画像】おせちと絵馬', pts:50, img:'diff_e6.jpg', note:'違い5か所' },
+    { id:3, level:'hard', title:'【画像】雪の神社', pts:70, img:'diff_j2.jpg', note:'違い6か所' },
+    { id:101, level:'hard', title:'【画像H1】雪の神社と橋', pts:70, img:'diff_h1.jpg', note:'違い7か所' },
+    { id:102, level:'hard', title:'【画像H2】初春の書道机', pts:70, img:'diff_h2.jpg', note:'違い7か所' },
+    { id:103, level:'hard', title:'【画像H3】和室と茶釜', pts:70, img:'diff_h3.jpg', note:'違い7か所' },
+    { id:104, level:'hard', title:'【画像H4】だるまと絵馬の棚', pts:70, img:'diff_h4.jpg', note:'違い7か所' },
+    { id:105, level:'hard', title:'【画像H5】夜のお正月屋台', pts:70, img:'diff_h5.jpg', note:'違い7か所' }
+  ];
+  const autoTemplates = [
+    ...Array(14).fill(['easy','お年玉','🧧','💌',3,25]),
+    ...Array(14).fill(['normal','漢字','犬','太',4,40]),
+    ...Array(6).fill(['hard','難問','候','侯',5,60]),
+    ...Array(8).fill(['extreme','激ムズ','柿','杮',6,80])
+  ];
+  autoTemplates.forEach((t,i)=>{ const [level,label,base,diff,cols,pts]=t; diffData.push({id:i+10, level, title:`${label}${i+1}`, base, diff, cols, answerIndex:(i*7+3)%(cols*cols), pts}); });
+  let diffFiltered=[...diffData], diffIdx=0;
+  function startDiff50(){ showScreen('diff50'); fillSolverSelect('diffSolver'); filterDiff('all'); }
+  function filterDiff(lv){ diffFiltered=lv==='all'?[...diffData]:diffData.filter(d=>d.level===lv); diffIdx=0; renderDiff(); }
+  function renderDiff(){
+    const item=diffFiltered[diffIdx];
+    document.getElementById('diffProgress').textContent=`${Object.keys(diffCleared).length} / ${diffData.length}`;
+    document.getElementById('diffTitle').textContent=`Q${item.id}. ${item.title}`;
+    document.getElementById('diffBadge').textContent=`${item.level} / ${item.pts}pt`;
+    document.getElementById('diffFeedback').textContent=diffCleared[item.id]?'✅ クリア済み':'';
+    const iw=document.getElementById('diffImageWrap'), gw=document.getElementById('diffGridWrap'), cb=document.getElementById('diffImgClearBtn');
+    if(item.img){ iw.style.display='block'; gw.style.display='none'; cb.style.display='inline-block'; document.getElementById('diffImg').src=item.img; document.getElementById('diffImgNote').textContent=item.note; }
+    else { iw.style.display='none'; gw.style.display='grid'; cb.style.display='none'; gw.style.gridTemplateColumns=`repeat(${item.cols},1fr)`; let h=''; for(let i=0;i<item.cols*item.cols;i++) h+=`<button class="btn-ghost" style="font-size:1.3rem;" onclick="tapDiffCell(${i})">${i===item.answerIndex?item.diff:item.base}</button>`; gw.innerHTML=h; }
+  }
+  function tapDiffCell(i){ const item=diffFiltered[diffIdx], fb=document.getElementById('diffFeedback'); if(i===item.answerIndex){ if(!diffCleared[item.id]){diffCleared[item.id]=true; addScoreByActorId(document.getElementById('diffSolver').value,item.pts); playSuccess();} fb.textContent=`🎉 +${item.pts}pt`; renderDiff(); } else { playError(); fb.textContent='❌ そこじゃない'; } }
+  function markDiffCleared(){ const item=diffFiltered[diffIdx]; if(!diffCleared[item.id]){diffCleared[item.id]=true; addScoreByActorId(document.getElementById('diffSolver').value,item.pts); playSuccess();} document.getElementById('diffFeedback').textContent=`🎉 +${item.pts}pt`; renderDiff(); }
+  function prevDiff(){ diffIdx=(diffIdx-1+diffFiltered.length)%diffFiltered.length; renderDiff(); }
+  function nextDiff(){ diffIdx=(diffIdx+1)%diffFiltered.length; renderDiff(); }
+
+  loadState(); setGameMode(gameMode);
+</script>
+</body>
+</html>
